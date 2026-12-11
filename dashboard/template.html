@@ -211,7 +211,7 @@ footer{flex:none;padding:5px 22px 9px;color:var(--muted);font-size:12px;display:
       <div class="topcontrols">
         <div class="seg" role="group" aria-label="Target"><button id="t-checkouts" aria-pressed="true">Checkouts</button><button id="t-returns" aria-pressed="false">Returns</button></div>
         <div class="seg" role="group" aria-label="Data split"><button id="s-validation" aria-pressed="true">Validation 2025</button><button id="s-test" aria-pressed="false">Test 2026 &#128274;</button></div>
-        <span class="amber-chip">Validation 2025 = tuning data, not test results</span>
+        <span class="amber-chip" id="splitchip">Validation 2025 = tuning data, not test results</span>
       </div>
     </header>
     <main class="content">
@@ -367,8 +367,8 @@ function renderHero(){
   else{heroTile(h,'Versus seasonal naive','n/a','Seasonal naive is the best or is not loaded.','down');}
   if(sc[OR]){var gap=sc[OR].pinball-sc[best].pinball;heroTile(h,'ORACLE (observed weather, not deployable)',f4(sc[OR].pinball),'Gap to '+MODELS[best].name+': '+sgn(gap)+' pinball','eye');}
   else{heroTile(h,'ORACLE (observed weather, not deployable)','n/a','Not loaded.','eye');}
-  if(sc[best].cov90!=null){heroTile(h,'Best model 90% coverage',(sc[best].cov90*100).toFixed(1)+'%','Target: 90.0% · '+MODELS[best].name,'target');}
-  else{heroTile(h,'Best model 90% coverage','n/a','Coverage is not loaded.','target');}
+  if(sc[best].cov90!=null){heroTile(h,'90% coverage, best model',(sc[best].cov90*100).toFixed(1)+'%','Target: 90.0% · '+MODELS[best].name,'target');}
+  else{heroTile(h,'90% coverage, best model','n/a','Coverage is not loaded.','target');}
 }
 
 /* ================= MAP: offline OpenStreetMap basemap drawn on a canvas, stations on top ================= */
@@ -645,6 +645,7 @@ function chartSize(){var r=$('chartbox').getBoundingClientRect();return {w:Math.
 function renderChart(){
   var svg=$('chart'),tip=$('tip'),area=$('chartarea'),alt=$('chartAlt');
   clear(svg);tip.hidden=true;
+  G.W=0;G.H=0; /* mark the drawing stale so the size observer redraws once the chart is visible again */
   var keys=availKeys(),off=(state.split==='test'||!keys.length);
   area.style.display=off?'none':'';alt.hidden=!off;
   $('chips').style.display=off?'none':'';$('fnote').style.display=off?'none':'';
@@ -820,7 +821,7 @@ function renderFindings(target){
       var cd=dep.filter(function(k){return sc[k].cov90!=null;});
       if(cd.length){cd.sort(function(x,y){return Math.abs(sc[x].cov90-0.9)-Math.abs(sc[y].cov90-0.9);});
         var lowc=cd.slice().sort(function(x,y){return sc[x].cov90-sc[y].cov90;})[0];
-        out.push(MODELS[cd[0]].name+' is the best calibrated: its 90% intervals cover '+(sc[cd[0]].cov90*100).toFixed(1)+'% of outcomes. '+MODELS[lowc].name+' covers only '+(sc[lowc].cov90*100).toFixed(1)+'%.');}
+        out.push(MODELS[cd[0]].name+' has the 90% interval coverage closest to the 90% target: it covers '+(sc[cd[0]].cov90*100).toFixed(1)+'% of outcomes. '+MODELS[lowc].name+' covers only '+(sc[lowc].cov90*100).toFixed(1)+'%.');}
       if(sc[LS]&&sc[XG]&&best!==LS){var dl=sc[LS].pinball-sc[XG].pinball;out.push(dl>=0?('LSTM trails XGBoost by '+dl.toFixed(4)+' pinball.'):('LSTM beats XGBoost by '+Math.abs(dl).toFixed(4)+' pinball.'));}
       if(sc[OR]){var gap=sc[OR].pinball-sc[best].pinball,op=val?pairFor(OR,NW):null;out.push('ORACLE minus '+MODELS[best].name+': '+sgn(gap)+' pinball. '+(gap<0?'The ORACLE score is lower.':'The ORACLE score is higher.')+(op?(' ORACLE minus no-weather transformer: '+sgn(op.d)+' (95% interval '+sgn(op.lo)+' to '+sgn(op.hi)+'); '+(op.lo<=0&&op.hi>=0?'the interval includes zero.':(op.d<0?'the ORACLE score is lower and the interval excludes zero.':'the no-weather transformer score is lower and the interval excludes zero.'))):''));}
     }
@@ -903,7 +904,7 @@ function renderViews(){
   if(state.view==='scoreboard'){renderScorePlots();}
   if(state.view==='calibration'){renderCalibration();}
   if(state.view==='test'){renderTest();}
-  if(state.view==='forecast'){resizeMap();}
+  if(state.view==='forecast'){resizeMap();scheduleChart();}
 }
 
 /* ---------- search ---------- */
@@ -921,8 +922,14 @@ function bindSearch(){
 /* ---------- state wiring ---------- */
 function setHash(){try{history.replaceState(null,'','#'+state.view+'/'+state.target+(state.split==='test'?'/test':''));}catch(e){}}
 function readHash(){var p=(location.hash||'#forecast/checkouts').toLowerCase().replace(/^#/,'').split('/');if(['forecast','scoreboard','calibration','test'].indexOf(p[0])>=0){state.view=p[0];}if(p.indexOf('returns')>=0){state.target='returns';}if(p.indexOf('test')>=0||state.view==='test'){state.split='test';}}
+function renderSplitChrome(){
+  var anyTest=Object.keys(DATA.test.checkouts||{}).length>0||Object.keys(DATA.test.returns||{}).length>0;
+  var st=$('s-test');if(st){st.textContent=anyTest?'Test 2026':'Test 2026 \u{1F512}';}
+  var ch=$('splitchip');if(ch){ch.textContent=(state.split==='test'&&hasTest())?'Test 2026 = frozen test set, scored once':'Validation 2025 = tuning data, not test results';}
+}
 function renderAll(){
   fixModels();
+  safe('split chrome',renderSplitChrome);
   safe('header',renderHeader);safe('hero',renderHero);safe('map',renderMap);safe('station',renderStationInfo);
   safe('controls',renderControls);safe('chart',renderChart);safe('chips',renderChips);safe('forecast note',renderForecastNote);
   safe('board',function(){renderBoard($('boardwrap'));});safe('findings',renderFindings);

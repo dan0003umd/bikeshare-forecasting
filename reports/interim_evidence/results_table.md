@@ -1,3 +1,5 @@
+> Interim-era snapshot (pre-refit). XGBoost pinball 0.5644 here was superseded by 0.5970 (validation) after the origin-leak fix. See the final report.
+
 # Validation Results (2025)
 
 All full-window rows below are 2025 validation results on the same 435,600 check-out station-hours: 50 stations x 363 local days x 24 hours. This validation period was also used for transformer early stopping and tuning; these are not 2026 test results.

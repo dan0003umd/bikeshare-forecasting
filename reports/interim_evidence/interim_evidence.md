@@ -1,3 +1,5 @@
+> Interim-era snapshot (pre-refit). XGBoost pinball 0.5644 here was superseded by 0.5970 (validation) after the origin-leak fix. See the final report.
+
 # Interim Evidence Summary
 
 - Built a 50-station hourly check-out/return table from 45 monthly archives; it contains 1,642,750 station-hours and no nulls after feature assembly.
