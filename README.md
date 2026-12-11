@@ -3,7 +3,7 @@
 **Course:** MSML 612 PCS1 (Deep Learning), Fall 2026 | **Group 2:** Dylan Boone, Dhanraj Nandurkar
 **Repository:** https://github.com/dan0003umd/bikeshare-forecasting | **Last updated:** Dec 10, 2026 | **Status: final submission**
 
-**Final report:** submitted on Canvas, Dec 11, 2026. The 2026 test results were produced from commit `37b8517c9ddb43490baa301214366ee747c2445a`; tag `v1.0-final` marks the merge of the final submission branch.
+**Final report:** see the Canvas submission for MSML 612 PCS1, Group 2. The 2026 test results were produced from commit `37b8517c9ddb43490baa301214366ee747c2445a`; tag `v1.0-final` marks the merge of the final submission branch.
 Reports in `reports/` other than `reports/test_2026_run/` are interim-era snapshots (they show pre-refit XGBoost numbers, for example pinball 0.5644). The final numbers are in the table below and in the final report.
 
 ## 1. What this project does
@@ -26,7 +26,7 @@ Main questions
 Known limitation: observed check-outs understate true demand when a station is empty (censoring). We evaluate
 high-capacity stations that rarely run empty separately to gauge this effect.
 
-## 2. Project status and final results
+## 2. Final results
 
 All project work is complete. The 2026 test window was scored once, from commit `37b8517c9ddb43490baa301214366ee747c2445a` (the origin-safe XGBoost refit), and not rerun.
 
@@ -42,16 +42,6 @@ Test results, Jan-Sep 2026 (50 stations x 272 days x 24 h = 326,400 rows per tar
 | Seasonal naive | 0.6771 | 0.6608 |
 
 FW is 13.0% (checkouts) and 14.0% (returns) below seasonal naive. Validation (2025) gives the same ranking.
-
-| Area | Status |
-|---|---|
-| Data pipeline (trips, station info, weather, calendar, events) | [x] done |
-| Metrics (pinball, CRPS from the quantile grid, coverage, MAE) | [x] one shared implementation |
-| Baselines (seasonal naive, XGBoost, LSTM) and transformer variants | [x] done |
-| XGBoost forecast-origin leak found and fixed | [x] see report, Section 4 |
-| One-shot 2026 test | [x] done, not rerun |
-| Dashboard | [x] `dashboard/` (see `dashboard/README.md`) |
-| Final report | [x] submitted |
 
 ## 3. Data sources
 
