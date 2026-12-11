@@ -3,7 +3,7 @@
 **Course:** MSML 612 PCS1 (Deep Learning), Fall 2026 | **Group 2:** Dylan Boone, Dhanraj Nandurkar
 **Repository:** https://github.com/dan0003umd/bikeshare-forecasting | **Last updated:** Dec 10, 2026 | **Status: final submission**
 
-**Final report:** submitted on Canvas, Dec 11, 2026. The code state that produced the reported results is tagged `v1.0-final`.
+**Final report:** submitted on Canvas, Dec 11, 2026. The 2026 test results were produced from commit `37b8517c9ddb43490baa301214366ee747c2445a`; tag `v1.0-final` marks the merge of the final submission branch.
 Reports in `reports/` other than `reports/test_2026_run/` are interim-era snapshots (they show pre-refit XGBoost numbers, for example pinball 0.5644). The final numbers are in the table below and in the final report.
 
 ## 1. What this project does
