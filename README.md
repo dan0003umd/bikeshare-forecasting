@@ -1,7 +1,10 @@
 # Probabilistic Station-Level Demand Forecasting for Capital Bikeshare
 
 **Course:** MSML 612 PCS1 (Deep Learning), Fall 2026 | **Group 2:** Dylan Boone, Dhanraj Nandurkar
-**Repository:** https://github.com/dan0003umd/bikeshare-forecasting | **Last updated:** Oct 27, 2026
+**Repository:** https://github.com/dan0003umd/bikeshare-forecasting | **Last updated:** Dec 10, 2026 | **Status: final submission**
+
+**Final report:** submitted on Canvas, Dec 11, 2026. The code state that produced the reported results is tagged `v1.0-final`.
+Reports in `reports/` other than `reports/test_2026_run/` are interim-era snapshots (they show pre-refit XGBoost numbers, for example pinball 0.5644). The final numbers are in the table below and in the final report.
 
 ## 1. What this project does
 
@@ -23,28 +26,32 @@ Main questions
 Known limitation: observed check-outs understate true demand when a station is empty (censoring). We evaluate
 high-capacity stations that rarely run empty separately to gauge this effect.
 
-## 2. Project status
+## 2. Project status and final results
 
-Legend: [x] done and checked, [~] code written, not yet run on real data, [ ] not started.
+All project work is complete. The 2026 test window was scored once, from commit `37b8517c9ddb43490baa301214366ee747c2445a` (the origin-safe XGBoost refit), and not rerun.
 
-| Area | Status | Notes |
+Test results, Jan-Sep 2026 (50 stations x 272 days x 24 h = 326,400 rows per target). Mean pinball loss over 19 quantiles (lower is better):
+
+| Model | Checkouts | Returns |
 |---|---|---|
-| Proposal | [x] | Submitted, 10/10 |
-| Repository, environment, GPU check | [x] | Python 3.11 venv, PyTorch CUDA build, `check_env` shows the GPU |
-| Trip download script | [x] | `src/download_trips.py`; 45 archives through 2026-09 are locally available |
-| Station info download script | [x] | `src/download_station_info.py` |
-| Hourly station table builder | [x] | `src/build_hourly.py`; 50-station table and data-quality audit built |
-| Weather (observed + 1-day-ahead forecast) | [~] | Observed-weather Oracle completed; Previous Runs forecast-weather coverage is incomplete before 2025 |
-| Calendar features (holidays, events) | [x] | Local calendar, US holiday, and event flags are in `model_table.parquet` |
-| Metrics (pinball, CRPS, coverage, MAE) | [x] | One shared implementation for all models |
-| Baselines: seasonal naive, Negative Binomial, XGBoost, LSTM | [~] | Both seasonal variants, NB, and shared 19-quantile XGBoost complete; LSTM intentionally deferred to Dylan |
-| Transformer (adapted Hugging Face Time Series Transformer) | [x] | Daily-stride embedding/no-embedding and observed-weather Oracle ablations complete |
-| Chronos-2 zero-shot baseline | [x] | Completed on fixed 10-station x 60-day 2025 validation subsample |
-| Ablations and event-day analysis | [~] | Embedding/weather ablations complete; event-day analysis remains |
-| Interim report (due Oct 30) | [~] | Evidence package and reproducibility commands are present; narrative submission remains |
-| Final report | [ ] | |
+| Transformer, observed weather (OR; ceiling, not deployable) | 0.5810 | 0.5587 |
+| **Transformer, day-ahead forecast weather (FW; deployable)** | **0.5893** | **0.5686** |
+| Transformer, no weather (NW) | 0.6001 | 0.5885 |
+| LSTM | 0.6230 | 0.6052 |
+| XGBoost (origin-safe) | 0.6312 | 0.6148 |
+| Seasonal naive | 0.6771 | 0.6608 |
 
-Update this table whenever something changes, and log the work in `CONTRIBUTIONS.md`.
+FW is 13.0% (checkouts) and 14.0% (returns) below seasonal naive. Validation (2025) gives the same ranking.
+
+| Area | Status |
+|---|---|
+| Data pipeline (trips, station info, weather, calendar, events) | [x] done |
+| Metrics (pinball, CRPS from the quantile grid, coverage, MAE) | [x] one shared implementation |
+| Baselines (seasonal naive, XGBoost, LSTM) and transformer variants | [x] done |
+| XGBoost forecast-origin leak found and fixed | [x] see report, Section 4 |
+| One-shot 2026 test | [x] done, not rerun |
+| Dashboard | [x] `dashboard/` (see `dashboard/README.md`) |
+| Final report | [x] submitted |
 
 ## 3. Data sources
 
@@ -96,8 +103,7 @@ capacity and coordinates (joined on station id; check which GBFS field matches t
 
 ## 5. Experiment design
 
-- **Split (chronological):** train 2023-2024, tune 2025, test once on 2026 (January 2026 through the latest
-  available month). Do not evaluate anything on 2026 before the final report.
+- **Split (chronological):** train 2023-2024, validation 2025, locked test Jan-Sep 2026, scored once. Forecast origin is local midnight (America/New_York); DST-change days are excluded.
 - **Task:** forecast the next 24 hours of hourly check-outs and returns, from several forecast start times.
 - **Metrics:** pinball (quantile) loss, CRPS, interval coverage (for example, do 90% intervals contain the true
   value about 90% of the time), and MAE of the median forecast. All models are scored by the same code on the
@@ -107,6 +113,10 @@ capacity and coordinates (joined on station id; check which GBFS field matches t
 - **Transformer:** Hugging Face `TimeSeriesTransformerForPrediction` with a Negative Binomial output and
   learned station embeddings, trained as a single model across all selected stations; compared with and
   without the embeddings.
+
+## 5b. Cluster scripts
+
+`slurm/final_test.sh`, `slurm/refit_xgboost.sh` and `slurm/repro_validation.sh` were run on the UMD Zaratan cluster. They contain Zaratan-specific absolute paths (`/scratch/zt1/project/msml612/...`) that you must change to your own before running them elsewhere. Training can also be run locally with `python -m src.train_transformer` and `python -m src.train_lstm`, but the reported numbers came from the cluster runs.
 
 ## 6. Reproducibility guide
 
@@ -135,7 +145,7 @@ On the tested laptop (CUDA 13.1 driver) this was:
 
     pip install -r requirements.txt
     python -m src.check_env               # versions; "cuda ready: True" if a GPU is available
-    python -m pytest -q                   # expect: 8 passed
+    python -m pytest -q                   # all tests should pass (pytest is in requirements.txt)
 
 **Step 5: download the data**
 
@@ -156,24 +166,18 @@ Reproducibility rules for everything we add
 - Settings live in `src/config.py` (start month, station count, selection date). Do not hard-code them elsewhere.
 - Every reported number comes from a script in `src/`, not from a manual notebook edit.
 - The set of monthly files used is recorded in `build_report.json`; a later download of newer months changes the window.
-- Never touch the 2026 test window until the final run.
+- The 2026 test window was scored once (commit 37b8517). Do not rerun it or tune on it.
 
 ## 7. Repository layout
 
-    src/
-      config.py                  settings (paths, start month, timezone, station count, selection date)
-      download_trips.py          monthly trip zips
-      download_station_info.py   GBFS station metadata
-      build_hourly.py            hourly station table + build report
-      check_env.py               versions and GPU check
-    tests/
-      test_build_hourly.py       self-checks on small made-up trip files
-    data/                        raw and processed data (ignored by git)
-    reports/                     figures and report drafts
-    CONTRIBUTIONS.md             who did what, and when
-
-Planned: `src/weather.py`, `src/calendar_features.py`, `src/metrics.py`, `src/baselines.py`,
-`src/transformer_model.py`, `src/train_transformer.py`, `src/chronos_baseline.py`.
+    src/                 data download and hourly table builders, weather and calendar features, metrics,
+                         baselines (seasonal naive, XGBoost), LSTM, transformer, training scripts, config
+    tests/               unit tests (pytest)
+    slurm/               Zaratan job scripts for the refit, validation repro and the one-shot test
+    dashboard/           final dashboard (index.html, build_dashboard.py, template.html)
+    reports/             evidence packages; reports/test_2026_run/ holds the final test run
+    data/                raw and processed data (ignored by git)
+    CONTRIBUTIONS.md     who did what
 
 ## 8. Working together
 
@@ -195,17 +199,7 @@ Planned: `src/weather.py`, `src/calendar_features.py`, `src/metrics.py`, `src/ba
 | Out of memory | Close browsers; use fewer stations with `--stations 50` |
 | Station ids do not match the GBFS feed | Compare `station_info.csv` columns (`short_name` vs `station_id`) with the trip files |
 
-## 10. Timeline
-
-| Date | Goal |
-|---|---|
-| Oct 26 | Repo and environment ready; trip data downloading; weather and events started |
-| Oct 27 | Hourly table built and checked; metrics module; seasonal naive and Negative Binomial baselines on 2025 |
-| Oct 28 | First small transformer run (loss curve and a sample forecast); Chronos-2 baseline started |
-| Oct 29 | Results table; challenges, timeline and contributions written |
-| Oct 30 | Interim report submitted (due 11:59 pm) |
-
-## 11. References
+## 11. References (full list is in the final report)
 
 1. Cheng, J., de Almeida Correia, G.H., Cats, O. and Azadeh, S.S., 2026. T-STAR: A context-aware transformer
    framework for short-term probabilistic demand forecasting in dock-based shared micro-mobility.

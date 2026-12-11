@@ -13,3 +13,5 @@ transformers
 accelerate
 chronos-forecasting>=2.0
 pytest
+torch
+scipy

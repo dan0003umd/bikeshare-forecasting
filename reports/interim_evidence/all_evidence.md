@@ -1,3 +1,5 @@
+> Interim-era snapshot (pre-refit). XGBoost pinball 0.5644 here was superseded by 0.5970 (validation) after the origin-leak fix. See the final report.
+
 # Consolidated Interim Evidence
 
 ## Seed-43 sampling audit
